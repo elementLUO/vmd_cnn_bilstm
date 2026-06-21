@@ -253,7 +253,7 @@ for a = 1:n_algo
 
     xlabel('预测类别', 'FontSize', 10, 'FontName', 'SimSun');
     ylabel('真实类别', 'FontSize', 10, 'FontName', 'SimSun');
-    title(sprintf('%s-VMD-CNN-BiLSTM  (Acc=%.2f%%)', algo_names{a}, acc_all(a)), ...
+    title(sprintf('%s-VMD-CNN-BiLSTM（准确率=%.2f%%）', algo_names{a}, acc_all(a)), ...
         'FontSize', 11, 'FontWeight', 'bold', 'FontName', 'SimSun');
 end
 
@@ -289,8 +289,8 @@ ax.YLim = [max(0, min(f1_per_class(:)) - 5), 102];
 grid on; box on;
 
 xlabel('故障类别', 'FontSize', 12);
-ylabel('F1-Score (%)', 'FontSize', 12);
-title('各故障类别 F1-Score 对比', 'FontSize', 13, 'FontWeight', 'bold');
+ylabel('F1 得分 (%)', 'FontSize', 12);
+title('各故障类别 F1 得分对比', 'FontSize', 13, 'FontWeight', 'bold');
 legend(algo_names, 'Location', 'southeast', 'FontSize', 11);
 
 %% ===== 图4：三线表 - 各类别F1明细 =====
@@ -342,7 +342,7 @@ end
 f1_bottom = f1_top + 0.04 - (nfr+1)*f1_rowh;
 annotation(fig_f1,'line',[f1_left,f1_right],[f1_bottom,f1_bottom],'LineWidth',1.5);
 
-title(ax_f,'表X  各故障类别 F1-Score 明细 (%)', ...
+title(ax_f,'表X  各故障类别 F1 得分明细 (%)', ...
     'Units','normalized','Position',[0.5,0.97], ...
     'FontSize',12,'FontWeight','bold','FontName','SimSun');
 

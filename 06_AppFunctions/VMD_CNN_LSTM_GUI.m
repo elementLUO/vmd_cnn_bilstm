@@ -457,60 +457,127 @@
             
             original_dir = pwd;
             
-            % 使用相对于脚本的路径查找数据处理目录
             script_dir = fileparts(mfilename('fullpath'));
-            project_base = fileparts(script_dir); % 414... 目录
+            project_base = fileparts(script_dir);
+            workspace_base = fileparts(project_base);
             
-            % 优先查找最外层根目录的 01_Data
-            root_dir = fileparts(fileparts(project_base));
-            data_dir = fullfile(root_dir, '01_Data');
-            
-            % 如果找不到，尝试项目内的 01_Data
-            if ~exist(data_dir, 'dir')
-                data_dir = fullfile(project_base, '01_Data');
+            data_file_from_ui = '';
+            if isfield(app_data, 'data_file_field') && ~isempty(app_data.data_file_field) && ~isempty(app_data.data_file_field.Value)
+                data_file_from_ui = strtrim(app_data.data_file_field.Value);
+            end
+            if isempty(data_file_from_ui)
+                data_file_from_ui = sprintf('data_total_%d.mat', sample_length);
             end
             
-            % 如果还找不到，尝试旧路径（向后兼容）
-            if ~exist(data_dir, 'dir')
-                data_dir = fullfile(project_base, '①第一步：西储大学数据处理');
+            candidate_data_files = {
+                fullfile(project_base, '01_Data', data_file_from_ui), ...
+                fullfile(workspace_base, '01_Data', data_file_from_ui), ...
+                fullfile(project_base, data_file_from_ui), ...
+                fullfile(workspace_base, data_file_from_ui), ...
+                fullfile(project_base, '00_OCSSA-VMD-cnnbilstm轴承诊断', '①第一步：西储大学数据处理', data_file_from_ui), ...
+                fullfile(original_dir, data_file_from_ui)
+            };
+            
+            existing_data_file = '';
+            for i = 1:numel(candidate_data_files)
+                if exist(candidate_data_files{i}, 'file')
+                    existing_data_file = candidate_data_files{i};
+                    break;
+                end
             end
             
-            % 最后尝试当前目录
-            if ~exist(data_dir, 'dir')
-                 data_dir = fullfile(original_dir, '①第一步：西储大学数据处理');
-            end
-            
-            try
-                cd(data_dir);
-                script_name = sprintf('shujuchuli_%d', sample_length);
+            if ~isempty(existing_data_file)
+                data_struct = load(existing_data_file);
+                if isfield(data_struct, 'data')
+                    app_data.processed_data = data_struct.data;
+                else
+                    fns = fieldnames(data_struct);
+                    app_data.processed_data = data_struct.(fns{1});
+                end
                 
-                if exist([script_name, '.m'], 'file')
-                    evalin('base', script_name);
-                    data_file = sprintf('data_total_%d.mat', sample_length);
-                    if exist(data_file, 'file')
-                        data_struct = load(data_file);
-                        app_data.processed_data = data_struct.data;
-                        
-                        result_text = {
-                            '✓ 数据处理完成！';
-                            sprintf('转速: %d RPM', sample_length);
-                            sprintf('总样本数: %d', size(app_data.processed_data, 1));
-                            sprintf('特征维度: %d', size(app_data.processed_data, 2));
-                            ''; '可进行下一步特征提取'
-                        };
-                        app_data.data_result_text.Value = result_text;
-                        plot_data_samples();
-                        write_log('数据处理完成');
+                result_text = {
+                    '✓ 数据加载完成！'; ...
+                    sprintf('转速: %d RPM', sample_length); ...
+                    sprintf('数据文件: %s', existing_data_file); ...
+                    sprintf('总样本数: %d', size(app_data.processed_data, 1)); ...
+                    sprintf('样本长度: %d', size(app_data.processed_data, 2)); ...
+                    ''; '可进行下一步特征提取'
+                };
+                app_data.data_result_text.Value = result_text;
+                plot_data_samples();
+                write_log(sprintf('数据加载完成: %s', existing_data_file));
+            else
+                script_dir_candidates = {
+                    fullfile(project_base, '00_OCSSA-VMD-cnnbilstm轴承诊断', '①第一步：西储大学数据处理'), ...
+                    fullfile(project_base, '①第一步：西储大学数据处理'), ...
+                    fullfile(original_dir, '①第一步：西储大学数据处理')
+                };
+                
+                data_script_dir = '';
+                for i = 1:numel(script_dir_candidates)
+                    if exist(script_dir_candidates{i}, 'dir')
+                        data_script_dir = script_dir_candidates{i};
+                        break;
+                    end
+                end
+                
+                if isempty(data_script_dir)
+                    error('未找到数据处理脚本目录');
+                end
+                
+                try
+                    cd(data_script_dir);
+                    script_name = sprintf('shujuchuli_%d', sample_length);
+                    if exist([script_name, '.m'], 'file')
+                        run([script_name, '.m']);
                     else
+                        error('数据处理脚本不存在');
+                    end
+                    
+                    generated_data_file = sprintf('data_total_%d.mat', sample_length);
+                    generated_candidate_files = {
+                        fullfile(data_script_dir, generated_data_file), ...
+                        fullfile(project_base, '01_Data', generated_data_file), ...
+                        fullfile(original_dir, generated_data_file)
+                    };
+                    
+                    generated_existing = '';
+                    for i = 1:numel(generated_candidate_files)
+                        if exist(generated_candidate_files{i}, 'file')
+                            generated_existing = generated_candidate_files{i};
+                            break;
+                        end
+                    end
+                    
+                    if isempty(generated_existing)
                         error('数据文件未生成');
                     end
-                else
-                    error('数据处理脚本不存在');
+                    
+                    data_struct = load(generated_existing);
+                    if isfield(data_struct, 'data')
+                        app_data.processed_data = data_struct.data;
+                    else
+                        fns = fieldnames(data_struct);
+                        app_data.processed_data = data_struct.(fns{1});
+                    end
+                    
+                    result_text = {
+                        '✓ 数据处理完成！'; ...
+                        sprintf('转速: %d RPM', sample_length); ...
+                        sprintf('数据文件: %s', generated_existing); ...
+                        sprintf('总样本数: %d', size(app_data.processed_data, 1)); ...
+                        sprintf('样本长度: %d', size(app_data.processed_data, 2)); ...
+                        ''; '可进行下一步特征提取'
+                    };
+                    app_data.data_result_text.Value = result_text;
+                    plot_data_samples();
+                    write_log(sprintf('数据处理完成: %s', generated_existing));
+                catch ME
+                    cd(original_dir);
+                    rethrow(ME);
                 end
+                
                 cd(original_dir);
-            catch ME
-                cd(original_dir);
-                rethrow(ME);
             end
             
             hide_progress();

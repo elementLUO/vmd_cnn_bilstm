@@ -1,0 +1,38 @@
+# MATLAB data files - too large for GitHub
+*.mat
+
+# IDE settings
+.vscode/
+
+# Temporary files
+~$*
+
+# Log files
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Experiment output files (generated)
+04_Experiments/out.log
+04_Experiments/out.txt
+04_Experiments/out2.txt
+04_Experiments/out_comp.txt
+04_Experiments/output.txt
+
+# Duplicate backup directory
+05_Results\ copy/
+
+# Generated figures and images (can be regenerated)
+04_Experiments/generated_figures/
+image/
+06_AppFunctions/image/
+00_OCSSA-VMD-cnnbilstm轴承诊断/image/
+
+# App logs
+06_AppFunctions/logs/
